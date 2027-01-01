@@ -138,3 +138,38 @@ Or click the training curve image:
 - `notes/ppo_explained.md` – short write‑up of PPO.
 - `notes/experiment_template.md` – simple skeleton for tracking runs.
 
+
+
+## Deterministic environment checks
+
+Gymnasium environments and action spaces maintain separate random-number
+generators. The helper below seeds both, so repeated experiments can reproduce
+the same initial observation, sampled actions, and transitions for a fixed
+action sequence.
+
+```python
+from cartpole.reproducibility import make_seeded_env
+
+env, observation, info = make_seeded_env(seed=2027)
+try:
+    # Use the seeded environment for the experiment.
+    ...
+finally:
+    env.close()
+```
+
+Seed the first reset only. Call later reset operations without a seed to
+continue the deterministic RNG stream rather than restarting it every episode.
+This verifies environment-level reproducibility; it does not promise bitwise
+identical PPO training across different hardware or software stacks.
+
+Install test dependencies and run the regression suite from the repository root:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests cover equal initial observations, action-space samples, fixed-action
+trajectories, subsequent resets that advance the seeded RNG stream, and invalid
+seed rejection.
